@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+{% block title %}Metode Grafik{% endblock %}
+{% block content %}
+
+<div class="mb-8 flex items-start gap-3">
+  <div class="text-[#1E40AF] mt-1">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-line-chart"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+  </div>
+  <div>
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0F172A] tracking-tight">LP (Metode Grafik)</h1>
+    <p class="text-sm md:text-base text-[#475569] mt-1">Solusi optimal dengan visualisasi feasible region (2 variabel).</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-10 gap-4 md:gap-6 lg:gap-8">
+
+  <div class="lg:col-span-3">
+    <form method="post" id="grafikForm" class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 space-y-4 shadow-sm">
+      {% csrf_token %}
+      
+      <div>
+        <h2 class="text-lg font-semibold text-[#0F172A] mb-4">Parameter Input</h2>
+      </div>
+
+      <div class="relative" id="optContainer">
+        <label class="block text-sm font-medium text-[#475569] mb-1">Tipe Optimasi</label>
+        <input type="hidden" name="objective" id="optInput" value="{{ objective|default:'max' }}">
+        
+        <button type="button" id="optBtn"
+          class="w-full h-11 flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-lg px-3 text-sm text-[#0F172A] hover:border-[#1D4ED8] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+          <span id="optLabel">{% if objective == 'min' %}Minimumkan Z{% else %}Maksimumkan Z{% endif %}</span>
+          <svg class="w-4 h-4 text-[#64748B] transition-transform duration-150" id="optArrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        
+        <div id="optDropdown" class="hidden absolute left-0 right-0 mt-1 bg-[#FFFFFF] border border-[#CBD5E1] rounded-md shadow-md z-50 overflow-hidden divide-y divide-[#CBD5E1]/50">
+          <button type="button" data-val="max" class="opt-item w-full text-left px-4 py-2.5 text-sm text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">Maksimumkan Z</button>
+          <button type="button" data-val="min" class="opt-item w-full text-left px-4 py-2.5 text-sm text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">Minimumkan Z</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-[#475569] mb-1">Fungsi Tujuan: Z = c₁·X₁ + c₂·X₂</label>
+        <div class="flex gap-2">
+          <div class="flex-1">
+            <label class="text-xs text-[#64748B]">c₁ (koef X₁)</label>
+            <input type="number" name="c1" step="any" value="{{ c1|default:'5000' }}"
+              class="w-full h-11 bg-[#FFFFFF] border border-[#CBD5E1] rounded-lg px-3 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF] mt-1">
+          </div>
+          <div class="flex-1">
+            <label class="text-xs text-[#64748B]">c₂ (koef X₂)</label>
+            <input type="number" name="c2" step="any" value="{{ c2|default:'4000' }}"
+              class="w-full h-11 bg-[#FFFFFF] border border-[#CBD5E1] rounded-lg px-3 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF] mt-1">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-sm font-medium text-[#475569]">Batasan</label>
+          <button type="button" onclick="addConstraint()"
+            class="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition">+ Tambah</button>
+        </div>
+        
+        <div class="grid grid-cols-12 gap-1.5 mb-1 px-1 text-center font-medium text-[#64748B] text-[11px]">
+          <span class="col-span-3 text-left">Nama</span>
+          <span class="col-span-2">a (X₁)</span>
+          <span class="col-span-2">b (X₂)</span>
+          <span class="col-span-2">Tipe</span>
+          <span class="col-span-2">RHS</span>
+          <span class="col-span-1"></span>
+        </div>
+
+        <div id="constraints" class="space-y-3">
+          {% if constraints %}
+            {% for con in constraints %}
+            <div class="constraint-row grid grid-cols-12 gap-1.5 items-center bg-[#F8FAFC] p-1.5 rounded-lg border border-[#CBD5E1]/50 relative">
+              <input type="text" name="con_name" placeholder="Nama" value="{{ con.name }}"
+                class="col-span-3 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <input type="number" name="con_a" step="any" placeholder="a" value="{{ con.a }}"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <input type="number" name="con_b" step="any" placeholder="b" value="{{ con.b }}"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              
+              <div class="col-span-2 relative row-dropdown-container">
+                <input type="hidden" name="con_type" value="{{ con.type|default:'<=' }}">
+                <button type="button" onclick="toggleRowDropdown(this)"
+                  class="w-full h-9 flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <span>{% if con.type == '>=' %}&ge;{% elif con.type == '=' %}={% else %}&le;{% endif %}</span>
+                  <svg class="w-2.5 h-2.5 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="hidden absolute left-0 right-0 mt-0.5 bg-[#FFFFFF] border border-[#CBD5E1] rounded-md shadow-lg z-50 overflow-hidden divide-y divide-[#CBD5E1]/40 text-center">
+                  <button type="button" onclick="selectRowDropdown(this, '<=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&le;</button>
+                  <button type="button" onclick="selectRowDropdown(this, '>=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&ge;</button>
+                  <button type="button" onclick="selectRowDropdown(this, '=')"  class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">=</button>
+                </div>
+              </div>
+
+              <input type="number" name="con_rhs" step="any" placeholder="rhs" value="{{ con.rhs }}"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-[#64748B] hover:text-[#DC2626] text-lg font-medium transition-colors duration-150 flex justify-center items-center">&times;</button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="constraint-row grid grid-cols-12 gap-1.5 items-center bg-[#F8FAFC] p-1.5 rounded-lg border border-[#CBD5E1]/50 relative">
+              <input type="text" name="con_name" placeholder="Nama" value="Mesin"
+                class="col-span-3 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <input type="number" name="con_a" step="any" placeholder="a" value="2"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <input type="number" name="con_b" step="any" placeholder="b" value="4"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              
+              <div class="col-span-2 relative row-dropdown-container">
+                <input type="hidden" name="con_type" value="<=">
+                <button type="button" onclick="toggleRowDropdown(this)"
+                  class="w-full h-9 flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <span>&le;</span>
+                  <svg class="w-2.5 h-2.5 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="hidden absolute left-0 right-0 mt-0.5 bg-[#FFFFFF] border border-[#CBD5E1] rounded-md shadow-lg z-50 overflow-hidden divide-y divide-[#CBD5E1]/40 text-center">
+                  <button type="button" onclick="selectRowDropdown(this, '<=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&le;</button>
+                  <button type="button" onclick="selectRowDropdown(this, '>=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&ge;</button>
+                  <button type="button" onclick="selectRowDropdown(this, '=')"  class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">=</button>
+                </div>
+              </div>
+
+              <input type="number" name="con_rhs" step="any" placeholder="rhs" value="40"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-[#64748B] hover:text-[#DC2626] text-lg font-medium transition-colors duration-150 flex justify-center items-center">&times;</button>
+            </div>
+            <div class="constraint-row grid grid-cols-12 gap-1.5 items-center bg-[#F8FAFC] p-1.5 rounded-lg border border-[#CBD5E1]/50 relative">
+              <input type="text" name="con_name" placeholder="Nama" value="Oven"
+                class="col-span-3 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <input type="number" name="con_a" step="any" placeholder="a" value="3"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <input type="number" name="con_b" step="any" placeholder="b" value="2"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              
+              <div class="col-span-2 relative row-dropdown-container">
+                <input type="hidden" name="con_type" value="<=">
+                <button type="button" onclick="toggleRowDropdown(this)"
+                  class="w-full h-9 flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <span>&le;</span>
+                  <svg class="w-2.5 h-2.5 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="hidden absolute left-0 right-0 mt-0.5 bg-[#FFFFFF] border border-[#CBD5E1] rounded-md shadow-lg z-50 overflow-hidden divide-y divide-[#CBD5E1]/40 text-center">
+                  <button type="button" onclick="selectRowDropdown(this, '<=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&le;</button>
+                  <button type="button" onclick="selectRowDropdown(this, '>=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&ge;</button>
+                  <button type="button" onclick="selectRowDropdown(this, '=')"  class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">=</button>
+                </div>
+              </div>
+
+              <input type="number" name="con_rhs" step="any" placeholder="rhs" value="36"
+                class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+              <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-[#64748B] hover:text-[#DC2626] text-lg font-medium transition-colors duration-150 flex justify-center items-center">&times;</button>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <button type="submit"
+        class="w-full h-11 bg-[#1E40AF] hover:bg-[#1D4ED8] text-white font-medium rounded-lg transition-colors duration-150 flex items-center justify-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calculator"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        Hitung Solusi
+      </button>
+    </form>
+  </div>
+
+  <div class="lg:col-span-7 space-y-6">
+
+    {% if error %}
+    <div class="bg-[#FFFFFF] border-l-4 border-[#DC2626] border border-[#CBD5E1] rounded-[12px] p-4 text-[#DC2626] text-sm flex items-start gap-2">
+      <span class="font-bold">⚠️</span>
+      <div>
+        <p class="font-semibold">Kesalahan Perhitungan</p>
+        <p class="text-[#475569] mt-0.5">{{ error }}</p>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if result and not result.error %}
+
+    <div class="bg-[#FFFFFF] border-2 border-[#1E40AF] rounded-[12px] p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-semibold text-[#1E40AF] uppercase tracking-wider">Hasil Solusi Optimal</div>
+          <div class="text-3xl font-bold text-[#0F172A] mt-1">
+            Z = {{ result.optimal.z|floatformat:2 }}
+          </div>
+        </div>
+        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-3 flex flex-col sm:flex-row gap-4 text-sm font-mono text-[#0F172A]">
+          <div class="text-[#475569]">Variabel Keputusan:</div>
+          <div class="flex gap-4">
+            <div>X₁ = <span class="font-bold text-[#1E40AF]">{{ result.optimal.x1 }}</span></div>
+            <div class="border-r border-[#CBD5E1] hidden sm:block"></div>
+            <div>X₂ = <span class="font-bold text-[#1E40AF]">{{ result.optimal.x2 }}</span></div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="border-t border-[#CBD5E1] mt-4 pt-3">
+        <p class="text-xs text-[#64748B]">
+          Interpretasi: Model mencapai kondisi optimal pada tipe <span class="font-semibold text-[#0F172A]">{{ result.objective }}</span> dengan rumusan fungsi matematika akademik $Z = {{ result.c1 }}X_1 + {{ result.c2 }}X_2$.
+        </p>
+      </div>
+    </div>
+
+    {% if result.graph_image %}
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 shadow-sm">
+      <h3 class="text-xl font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-area-chart"><path d="M3 3v18h18"/><path d="M7 12v5h12V8l-4 4-4-3Z"/></svg>
+        Grafik Area Layak (Feasible Region)
+      </h3>
+      <div class="w-full h-auto min-h-[300px] md:min-h-[500px] flex items-center justify-center bg-[#F8FAFC] rounded-lg p-2 border border-[#CBD5E1]">
+        <img src="data:image/png;base64,{{ result.graph_image }}"
+             class="w-full h-auto object-contain max-h-[600px]" alt="Grafik Feasible Region">
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 shadow-sm">
+      <h3 class="text-xl font-semibold text-[#0F172A] mb-4">Tabel Titik Pojok (Corner Points)</h3>
+      <div class="overflow-x-auto border border-[#CBD5E1] rounded-lg">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-[#F8FAFC] border-b border-[#CBD5E1] text-[#475569] sticky top-0 font-medium">
+              <th class="p-3">Titik Koordinat</th>
+              <th class="p-3 text-center">X₁</th>
+              <th class="p-3 text-center">X₂</th>
+              <th class="p-3 text-right">Nilai Z</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#CBD5E1]">
+            {% for pt in result.corner_points %}
+            <tr class="hover:bg-[#F8FAFC] transition-colors duration-150 {% if pt.z == result.optimal.z %}bg-[#1E40AF]/5 font-semibold{% else %}{% cycle 'bg-[#FFFFFF]' 'bg-[#F8FAFC]' %}{% endif %}">
+              <td class="p-3 text-[#0F172A]">
+                ({{ pt.x1 }}, {{ pt.x2 }})
+                {% if pt.z == result.optimal.z %}
+                <span class="ml-2 bg-[#1E40AF] text-white text-[10px] px-2 py-0.5 rounded font-sans uppercase tracking-wider">Optimal</span>
+                {% endif %}
+              </td>
+              <td class="p-3 text-center text-[#475569] font-mono">{{ pt.x1 }}</td>
+              <td class="p-3 text-center text-[#475569] font-mono">{{ pt.x2 }}</td>
+              <td class="p-3 text-right font-mono {% if pt.z == result.optimal.z %}text-[#1E40AF]{% else %}text-[#0F172A]{% endif %}">
+                {{ pt.z|floatformat:2 }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 shadow-sm">
+      <h3 class="text-xl font-semibold text-[#0F172A] mb-4">Formulasi Model Linear</h3>
+      <div class="font-mono text-sm space-y-2 text-[#0F172A] bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-4">
+        <div class="text-[#1E40AF] font-semibold">
+          {{ result.objective|upper }}: Z = {{ result.c1 }}·X₁ + {{ result.c2 }}·X₂
+        </div>
+        <div class="text-[#64748B] text-xs font-semibold uppercase tracking-wider mt-4">Kendala Kendala (Subject to):</div>
+        <div class="space-y-1 divide-y divide-[#CBD5E1]/50">
+          {% for con in result.constraints %}
+          <div class="pt-1 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs md:text-sm">
+            <div>
+              {{ con.a }}·X₁ + {{ con.b }}·X₂ 
+              <span class="font-bold text-[#1E40AF] mx-1">{{ con.type }}</span> 
+              {{ con.rhs }}
+            </div>
+            <div class="text-[#64748B] sm:text-right text-xs">({{ con.name }})</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="text-[#64748B] text-xs border-t border-[#CBD5E1] pt-2 mt-2">
+          Syarat Non-Negatif: X₁, X₂ &ge; 0
+        </div>
+      </div>
+    </div>
+
+    {% if result.steps %}
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 shadow-sm">
+      <h3 class="text-xl font-semibold text-[#0F172A] mb-4">Langkah Langkah Perhitungan</h3>
+      <ol class="space-y-3 text-sm text-[#475569] list-decimal list-inside">
+        {% for step in result.steps %}
+        <li class="border-b border-[#CBD5E1]/50 pb-2 last:border-0">{{ step }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-12 text-center text-[#64748B] shadow-sm">
+      <div class="text-[#CBD5E1] flex justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart-3"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      </div>
+      <p class="text-base font-medium text-[#0F172A]">Belum Ada Hasil Perhitungan</p>
+      <p class="text-sm mt-1 max-w-md mx-auto">Silakan isi seluruh parameter matriks fungsi tujuan dan batasan operasional di form sebelah kiri, kemudian klik tombol <strong class="text-[#1E40AF]">Hitung Solusi</strong>.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // --- CUSTOM DROPDOWN MANAGEMENT (MAIN OPTIMIZATION TYPE) ---
+  const optBtn = document.getElementById('optBtn');
+  const optDropdown = document.getElementById('optDropdown');
+  const optArrow = document.getElementById('optArrow');
+  const optInput = document.getElementById('optInput');
+  const optLabel = document.getElementById('optLabel');
+
+  optBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    closeAllRowDropdowns(); // Tutup dropdown baris batasan lain jika terbuka
+    optDropdown.classList.toggle('hidden');
+    optArrow.classList.toggle('rotate-180');
+  });
+
+  document.querySelectorAll('.opt-item').forEach(item => {
+    item.addEventListener('click', function () {
+      const val = this.getAttribute('data-val');
+      optInput.value = val;
+      optLabel.innerText = this.innerText;
+      optDropdown.classList.add('hidden');
+      optArrow.classList.remove('rotate-180');
+    });
+  });
+
+  // Event handler untuk menutup semua jenis dropdown saat mengklik di luar area komponen
+  window.addEventListener('click', function () {
+    optDropdown.classList.add('hidden');
+    optArrow.classList.remove('rotate-180');
+    closeAllRowDropdowns();
+  });
+});
+
+// --- CUSTOM DROPDOWN MANAGEMENT (DYNAMIC ROWS IN MATRIX) ---
+function toggleRowDropdown(btn) {
+  event.stopPropagation();
+  // Tutup dropdown utama tipe optimasi agar tidak tumpang tindih
+  document.getElementById('optDropdown').classList.add('hidden');
+  document.getElementById('optArrow').classList.remove('rotate-180');
+
+  const container = btn.closest('.row-dropdown-container');
+  const targetMenu = container.querySelector('div');
+  const currentHiddenState = targetMenu.classList.contains('hidden');
+
+  closeAllRowDropdowns();
+
+  if (currentHiddenState) {
+    targetMenu.classList.remove('hidden');
+    btn.querySelector('svg').classList.add('rotate-180');
+  }
+}
+
+function selectRowDropdown(itemButton, value) {
+  const container = itemButton.closest('.row-dropdown-container');
+  const hiddenInput = container.querySelector('input[type="hidden"]');
+  const displayLabel = container.querySelector('button span');
+  
+  hiddenInput.value = value;
+  
+  if (value === '<=') displayLabel.innerHTML = '&le;';
+  else if (value === '>=') displayLabel.innerHTML = '&ge;';
+  else displayLabel.innerHTML = '=';
+
+  const menu = container.querySelector('div');
+  menu.classList.add('hidden');
+  container.querySelector('button svg').classList.remove('rotate-180');
+}
+
+function closeAllRowDropdowns() {
+  document.querySelectorAll('.row-dropdown-container').forEach(container => {
+    container.querySelector('div').classList.add('hidden');
+    container.querySelector('button svg').classList.remove('rotate-180');
+  });
+}
+
+// --- FUNCTION TO ADD CONSTRAINT ROW WITH GRID-12 COMPLIANCE ---
+function addConstraint() {
+  const constraintsContainer = document.getElementById('constraints');
+  const row = document.createElement('div');
+  row.className = 'constraint-row grid grid-cols-12 gap-1.5 items-center bg-[#F8FAFC] p-1.5 rounded-lg border border-[#CBD5E1]/50 relative';
+  row.innerHTML = `
+    <input type="text" name="con_name" placeholder="Nama"
+      class="col-span-3 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+    <input type="number" name="con_a" step="any" placeholder="a"
+      class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+    <input type="number" name="con_b" step="any" placeholder="b"
+      class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+    
+    <div class="col-span-2 relative row-dropdown-container">
+      <input type="hidden" name="con_type" value="<=">
+      <button type="button" onclick="toggleRowDropdown(this)"
+        class="w-full h-9 flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+        <span>&le;</span>
+        <svg class="w-2.5 h-2.5 text-[#64748B] transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <div class="hidden absolute left-0 right-0 mt-0.5 bg-[#FFFFFF] border border-[#CBD5E1] rounded-md shadow-lg z-50 overflow-hidden divide-y divide-[#CBD5E1]/40 text-center">
+        <button type="button" onclick="selectRowDropdown(this, '<=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&le;</button>
+        <button type="button" onclick="selectRowDropdown(this, '>=')" class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">&ge;</button>
+        <button type="button" onclick="selectRowDropdown(this, '=')"  class="w-full py-1.5 text-xs text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] block">=</button>
+      </div>
+    </div>
+
+    <input type="number" name="con_rhs" step="any" placeholder="rhs"
+      class="col-span-2 h-9 w-full bg-[#FFFFFF] border border-[#CBD5E1] rounded-md px-1 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+    <button type="button" onclick="this.parentElement.remove()"
+      class="col-span-1 text-[#64748B] hover:text-[#DC2626] text-lg font-medium transition-colors duration-150 flex justify-center items-center">&times;</button>
+  `;
+  constraintsContainer.appendChild(row);
+}
+</script>
+{% endblock %}

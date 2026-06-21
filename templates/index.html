@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto py-10 px-4">
+  
+  <div class="text-center max-w-2xl mx-auto mb-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold text-[#0F172A] tracking-tight">
+      Solver <span class="text-[#1E40AF]">Riset Operasi</span>
+    </h1>
+    <p class="text-sm md:text-base text-[#475569] mt-2">
+      Selesaikan komputasi masalah optimasi linear dan model distribusi secara matematis, terstruktur, dan langkah demi langkah.
+    </p>
+  </div>
+
+  <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-xl shadow-sm overflow-hidden">
+    
+    <div class="hidden sm:grid grid-cols-12 gap-4 bg-[#F8FAFC] border-b border-[#CBD5E1] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+      <div class="col-span-4">Modul & Metode</div>
+      <div class="col-span-5">Deskripsi Kapabilitas</div>
+      <div class="col-span-3 text-right">Parameter Cakupan</div>
+    </div>
+
+    <div class="divide-y divide-[#CBD5E1]">
+
+      <a href="/grafik/" class="group grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center px-6 py-4 hover:bg-[#F8FAFC] transition-colors duration-150">
+        <div class="col-span-4 flex items-center gap-3">
+          <div class="p-2.5 bg-[#1E40AF]/5 rounded-lg text-[#1E40AF] group-hover:bg-[#1E40AF] group-hover:text-white transition-colors duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-[#0F172A] group-hover:text-[#1E40AF] transition-colors duration-150">LP (Metode Grafik)</h2>
+            <span class="inline-flex sm:hidden mt-1 items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#E2E8F0] text-[#334155]">2 Variabel</span>
+          </div>
+        </div>
+        <div class="col-span-5 text-xs md:text-sm text-[#475569]">
+          Visualisasi daerah layak (*feasible region*) dan penentuan titik ekstrem optimal secara geometris.
+        </div>
+        <div class="col-span-3 text-left sm:text-right text-[11px] font-mono text-[#64748B]">
+          <span class="hidden sm:inline-block bg-[#E2E8F0] text-[#334155] px-2 py-0.5 rounded mr-1">2 Variabel</span>
+          Maks/Min · Plot 2D
+        </div>
+      </a>
+
+      <a href="/simpleks/" class="group grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center px-6 py-4 hover:bg-[#F8FAFC] transition-colors duration-150">
+        <div class="col-span-4 flex items-center gap-3">
+          <div class="p-2.5 bg-[#1E40AF]/5 rounded-lg text-[#1E40AF] group-hover:bg-[#1E40AF] group-hover:text-white transition-colors duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="4" height="6" rx="2"/><rect x="6" y="4" width="4" height="6" rx="2"/><path d="M6 14h2v6"/><path d="M14 4h2v6"/></svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-[#0F172A] group-hover:text-[#1E40AF] transition-colors duration-150">LP (Metode Simpleks)</h2>
+            <span class="inline-flex sm:hidden mt-1 items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#E2E8F0] text-[#334155]">n Variabel</span>
+          </div>
+        </div>
+        <div class="col-span-5 text-xs md:text-sm text-[#475569]">
+          Iterasi matriks tabel aljabar linear untuk penyelesaian fungsi multi-variabel.
+        </div>
+        <div class="col-span-3 text-left sm:text-right text-[11px] font-mono text-[#64748B]">
+          <span class="hidden sm:inline-block bg-[#E2E8F0] text-[#334155] px-2 py-0.5 rounded mr-1">n Variabel</span>
+          Slack/Surplus · Pivot
+        </div>
+      </a>
+
+      <a href="/transportasi/" class="group grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center px-6 py-4 hover:bg-[#F8FAFC] transition-colors duration-150">
+        <div class="col-span-4 flex items-center gap-3">
+          <div class="p-2.5 bg-[#1E40AF]/5 rounded-lg text-[#1E40AF] group-hover:bg-[#1E40AF] group-hover:text-white transition-colors duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v10"/><path d="M14 14h7v4a2 2 0 0 1-2 2h-2"/><circle cx="7.5" cy="18.5" r="2.5"/><circle cx="16.5" cy="18.5" r="2.5"/></svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-[#0F172A] group-hover:text-[#1E40AF] transition-colors duration-150">Metode Transportasi</h2>
+            <span class="inline-flex sm:hidden mt-1 items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#E2E8F0] text-[#334155]">Matriks Komoditas</span>
+          </div>
+        </div>
+        <div class="col-span-5 text-xs md:text-sm text-[#475569]">
+          Optimasi dan minimasi biaya distribusi komoditas logistik dari sumber ke destinasi.
+        </div>
+        <div class="col-span-3 text-left sm:text-right text-[11px] font-mono text-[#64748B]">
+          <span class="hidden sm:inline-block bg-[#E2E8F0] text-[#334155] px-2 py-0.5 rounded mr-1">Matriks</span>
+          VAM · MODI · Stepping
+        </div>
+      </a>
+
+      <a href="/penugasan/" class="group grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center px-6 py-4 hover:bg-[#F8FAFC] transition-colors duration-150">
+        <div class="col-span-4 flex items-center gap-3">
+          <div class="p-2.5 bg-[#1E40AF]/5 rounded-lg text-[#1E40AF] group-hover:bg-[#1E40AF] group-hover:text-white transition-colors duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-[#0F172A] group-hover:text-[#1E40AF] transition-colors duration-150">Metode Penugasan</h2>
+            <span class="inline-flex sm:hidden mt-1 items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#E2E8F0] text-[#334155]">n × n Baris</span>
+          </div>
+        </div>
+        <div class="col-span-5 text-xs md:text-sm text-[#475569]">
+          Alokasi optimal sumber daya (*resource assignment*) menggunakan algoritma Hungarian.
+        </div>
+        <div class="col-span-3 text-left sm:text-right text-[11px] font-mono text-[#64748B]">
+          <span class="hidden sm:inline-block bg-[#E2E8F0] text-[#334155] px-2 py-0.5 rounded mr-1">n × n Matrix</span>
+          Hungarian · Min/Max
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,194 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Riset Operasi{% endblock %} — Solver</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50:'#eff6ff',100:'#dbeafe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; box-sizing: border-box; }
+
+    :root {
+      --c-primary:        #1E40AF;
+      --c-primary-hover:  #1D4ED8;
+      --c-success:        #16A34A;
+      --c-danger:         #DC2626;
+      --c-warning:        #D97706;
+      --c-bg:             #F8FAFC;
+      --c-surface:        #FFFFFF;
+      --c-border:         #CBD5E1;
+      --c-text:           #0F172A;
+      --c-text-secondary: #475569;
+      --c-text-muted:     #64748B;
+      --c-primary-subtle: rgba(30,64,175,0.07);
+    }
+
+    body {
+      background-color: var(--c-bg);
+      color: var(--c-text);
+      min-height: 100vh;
+    }
+
+    /* Navbar active indicator */
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--c-text-muted);
+      text-decoration: none;
+      transition: all 150ms ease;
+      white-space: nowrap;
+    }
+    .nav-link:hover {
+      color: var(--c-primary);
+      background: var(--c-primary-subtle);
+    }
+    .nav-link.active {
+      color: var(--c-primary);
+      background: var(--c-primary-subtle);
+      font-weight: 600;
+    }
+
+    /* Mobile nav */
+    #mobile-menu {
+      transform: translateX(-100%);
+      transition: transform 200ms ease;
+    }
+    #mobile-menu.open {
+      transform: translateX(0);
+    }
+    #mobile-overlay {
+      display: none;
+    }
+    #mobile-overlay.open {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav style="position:sticky;top:0;z-index:50;background:var(--c-surface);border-bottom:1px solid var(--c-border);height:64px;">
+  <div style="max-width:1280px;margin:0 auto;padding:0 16px;height:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;">
+
+  <!-- Logo -->
+    <a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none;flex-shrink:0;">
+      <img src="{% static 'favicon.ico' %}" width="32" height="32" style="border-radius:8px;" alt="Logo">
+      <span style="font-weight:700;font-size:1rem;">
+          <span style="color:#0e9e8e;">Riset</span><span style="color:#1a3a8f;">Operasi</span>
+      </span>
+    </a>
+
+    <!-- Desktop Menu -->
+    <div class="hidden lg:flex" style="align-items:center;gap:4px;">
+      {% with request.resolver_match.url_name as url_name %}
+      <a href="/grafik/"      class="nav-link {% if url_name == 'grafik' %}active{% endif %}">Grafik</a>
+      <a href="/simpleks/"    class="nav-link {% if url_name == 'simpleks' %}active{% endif %}">Simpleks</a>
+      <a href="/transportasi/" class="nav-link {% if url_name == 'transportasi' %}active{% endif %}">Transportasi</a>
+      <a href="/penugasan/"   class="nav-link {% if url_name == 'penugasan' %}active{% endif %}">Penugasan</a>
+      {% comment %} <a href="/history/"     class="nav-link {% if url_name == 'history' %}active{% endif %}" style="display:flex;align-items:center;gap:6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+        History
+      </a> {% endcomment %}
+      {% endwith %}
+    </div>
+
+    <!-- Hamburger (mobile) -->
+    <button id="hamburger-btn" class="lg:hidden"
+            onclick="toggleMobileMenu()"
+            style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--c-border);border-radius:8px;cursor:pointer;">
+      <svg id="hamburger-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-text-secondary)" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Overlay -->
+<div id="mobile-overlay" class="lg:hidden"
+     onclick="toggleMobileMenu()"
+     style="position:fixed;inset:0;z-index:40;background:rgba(0,0,0,0.25);"></div>
+
+<!-- Mobile Drawer -->
+<div id="mobile-menu" class="lg:hidden"
+     style="position:fixed;top:0;left:0;z-index:50;width:280px;height:100vh;background:var(--c-surface);border-right:1px solid var(--c-border);padding:0;overflow-y:auto;">
+
+  <!-- Drawer Header -->
+  <div style="height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--c-border);">
+    <span style="font-weight:700;font-size:0.95rem;color:var(--c-text);">Menu</span>
+    <button onclick="toggleMobileMenu()"
+            style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--c-border);border-radius:6px;cursor:pointer;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--c-text-muted)" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Drawer Links -->
+  <div style="padding:12px;">
+    {% with request.resolver_match.url_name as url_name %}
+    <a href="/grafik/"       class="nav-link {% if url_name == 'grafik' %}active{% endif %}"
+       style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:4px;border-radius:8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Grafik
+    </a>
+    <a href="/simpleks/"     class="nav-link {% if url_name == 'simpleks' %}active{% endif %}"
+       style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:4px;border-radius:8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Simpleks
+    </a>
+    <a href="/transportasi/" class="nav-link {% if url_name == 'transportasi' %}active{% endif %}"
+       style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:4px;border-radius:8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 4v4h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      Transportasi
+    </a>
+    <a href="/penugasan/"    class="nav-link {% if url_name == 'penugasan' %}active{% endif %}"
+       style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:4px;border-radius:8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Penugasan
+    </a>
+    <a href="/history/"      class="nav-link {% if url_name == 'history' %}active{% endif %}"
+       style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:4px;border-radius:8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+      History
+    </a>
+    {% endwith %}
+  </div>
+</div>
+
+<!-- ── Main Content ── -->
+<main style="max-width:1280px;margin:0 auto;padding:32px 16px;">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ── Footer ── -->
+<footer style="border-top:1px solid var(--c-border);text-align:center;color:var(--c-text-muted);font-size:0.75rem;padding:16px;margin-top:64px;">
+  Riset Operasi Solver — Universitas Muria Kudus
+</footer>
+
+{% block scripts %}{% endblock %}
+
+<script>
+  function toggleMobileMenu() {
+    const menu    = document.getElementById('mobile-menu');
+    const overlay = document.getElementById('mobile-overlay');
+    menu.classList.toggle('open');
+    overlay.classList.toggle('open');
+  }
+</script>
+</body>
+</html>

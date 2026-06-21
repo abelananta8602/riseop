@@ -1,0 +1,433 @@
+{% extends 'base.html' %}
+{% block title %}Metode Simpleks{% endblock %}
+{% block content %}
+
+<div class="mb-8">
+  <div class="flex items-center gap-3">
+    <svg class="w-8 h-8 text-[#1E40AF]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="2" y="2" rx="2"/><rect width="8" height="8" x="14" y="2" rx="2"/><rect width="8" height="8" x="14" y="14" rx="2"/><rect width="8" height="8" x="2" y="14" rx="2"/></svg>
+    <h1 class="text-3xl md:text-4xl font-bold text-[#0F172A]">LP (Metode Simpleks)</h1>
+  </div>
+  <p class="text-[#475569] mt-2 text-base">Solusi optimal linear programming dengan visualisasi iterasi tabel step-by-step.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-10 gap-6 md:gap-8 max-w-7xl mx-auto w-full">
+
+  <div class="lg:col-span-4">
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 shadow-sm">
+      <h2 class="text-20px font-semibold text-[#0F172A] mb-4">Parameter Model</h2>
+      
+      <form method="post" id="simpleksForm" class="space-y-6">
+        {% csrf_token %}
+
+        <div class="flex flex-col sm:flex-row gap-4">
+          
+          <div class="flex-1 relative" id="optTypeContainer">
+            <label class="block text-sm font-medium text-[#475569] mb-1">Tipe Optimasi</label>
+            <input type="hidden" name="objective" id="optTypeInput" value="{{ objective|default:'max' }}">
+            
+            <button type="button" id="optTypeBtn"
+              class="w-full h-[44px] flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] px-3 text-base text-[#0F172A] hover:border-[#1D4ED8] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+              <span id="optTypeLabel">{% if objective == 'min' %}Minimumkan Z{% else %}Maksimumkan Z{% endif %}</span>
+              <svg class="w-4 h-4 text-[#64748B] transition-transform duration-150" id="optTypeArrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            
+            <div id="optTypeDropdown" class="hidden absolute left-0 right-0 mt-1 bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] shadow-md z-50 overflow-hidden divide-y divide-[#CBD5E1]/50">
+              <button type="button" data-val="max" class="opt-item w-full text-left px-4 py-2.5 text-base text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">Maksimumkan Z</button>
+              <button type="button" data-val="min" class="opt-item w-full text-left px-4 py-2.5 text-base text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">Minimumkan Z</button>
+            </div>
+          </div>
+
+          <div class="flex-1 relative" id="nVarsContainer">
+            <label class="block text-sm font-medium text-[#475569] mb-1">Jumlah Variabel</label>
+            <input type="hidden" name="n_vars" id="nVarsInput" value="{{ n_vars|default:'2' }}">
+            
+            <button type="button" id="nVarsBtn"
+              class="w-full h-[44px] flex items-center justify-between bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] px-3 text-base text-[#0F172A] hover:border-[#1D4ED8] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+              <span id="nVarsLabel">{{ n_vars|default:'2' }} Variabel</span>
+              <svg class="w-4 h-4 text-[#64748B] transition-transform duration-150" id="nVarsArrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            
+            <div id="nVarsDropdown" class="hidden absolute left-0 right-0 mt-1 bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] shadow-md z-50 overflow-hidden divide-y divide-[#CBD5E1]/50">
+              <button type="button" data-val="2" class="vars-item w-full text-left px-4 py-2.5 text-base text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">2 Variabel</button>
+              <button type="button" data-val="3" class="vars-item w-full text-left px-4 py-2.5 text-base text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">3 Variabel</button>
+              <button type="button" data-val="4" class="vars-item w-full text-left px-4 py-2.5 text-base text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#1E40AF] transition-colors duration-150">4 Variabel</button>
+            </div>
+          </div>
+          
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-[#475569] mb-2">Koefisien Fungsi Tujuan</label>
+          <div id="objCoeffs" class="flex gap-3 flex-wrap">
+            {% if c_obj %}
+              {% for c in c_obj %}
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-xs text-[#64748B] font-mono">X{{ forloop.counter }}</span>
+                <input type="number" name="c{{ forloop.counter }}" step="any" value="{{ c }}"
+                  class="w-20 h-[44px] bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] px-2 text-base text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-xs text-[#64748B] font-mono">X1</span>
+                <input type="number" name="c1" step="any" value="5000"
+                  class="w-20 h-[44px] bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] px-2 text-base text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-xs text-[#64748B] font-mono">X2</span>
+                <input type="number" name="c2" step="any" value="8000"
+                  class="w-20 h-[44px] bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] px-2 text-base text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-medium text-[#475569]">Fungsi Batasan (≤)</label>
+            <button type="button" onclick="addConstraint()" class="text-xs text-[#1E40AF] hover:text-[#1D4ED8] font-semibold flex items-center gap-1 transition duration-150">
+              <span>+ Tambah</span>
+            </button>
+          </div>
+          
+          <div id="constraints" class="space-y-3">
+            {% if constraints %}
+              {% for con in constraints %}
+              <div class="con-row bg-[#F8FAFC] rounded-[8px] p-3 space-y-2 border border-[#CBD5E1]">
+                <div class="flex gap-2 items-center">
+                  <input type="text" name="con_name" value="{{ con.name }}" placeholder="Nama batasan"
+                    class="flex-1 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <span class="text-[#475569] text-xs font-bold">≤</span>
+                  <input type="number" name="con_rhs" step="any" value="{{ con.rhs }}" placeholder="RHS"
+                    class="w-24 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <button type="button" onclick="this.closest('.con-row').remove()" class="text-[#64748B] hover:text-[#DC2626] text-lg font-bold px-1 transition duration-150">×</button>
+                </div>
+                
+                <div class="flex gap-2 flex-wrap" data-coeffs>
+                  {% for coef in con.coeffs %}
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span class="text-xs text-[#64748B] font-mono">X{{ forloop.counter }}</span>
+                    <input type="number" name="con_{{ forloop.parentloop.counter0 }}_x{{ forloop.counter }}" step="any" value="{{ coef }}"
+                      class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="con-row bg-[#F8FAFC] rounded-[8px] p-3 space-y-2 border border-[#CBD5E1]">
+                <div class="flex gap-2 items-center">
+                  <input type="text" name="con_name" value="Mesin Mixer" placeholder="Nama batasan"
+                    class="flex-1 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <span class="text-[#475569] text-xs font-bold">≤</span>
+                  <input type="number" name="con_rhs" step="any" value="40" placeholder="RHS"
+                    class="w-24 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <button type="button" onclick="this.closest('.con-row').remove()" class="text-[#64748B] hover:text-[#DC2626] text-lg font-bold px-1 transition duration-150">×</button>
+                </div>
+                <div class="flex gap-2 flex-wrap" data-coeffs>
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span class="text-xs text-[#64748B]">X1</span>
+                    <input type="number" name="con_0_x1" step="any" value="2"
+                      class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  </div>
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span class="text-xs text-[#64748B]">X2</span>
+                    <input type="number" name="con_0_x2" step="any" value="4"
+                      class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  </div>
+                </div>
+              </div>
+              <div class="con-row bg-[#F8FAFC] rounded-[8px] p-3 space-y-2 border border-[#CBD5E1]">
+                <div class="flex gap-2 items-center">
+                  <input type="text" name="con_name" value="Oven" placeholder="Nama batasan"
+                    class="flex-1 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <span class="text-[#475569] text-xs font-bold">≤</span>
+                  <input type="number" name="con_rhs" step="any" value="36" placeholder="RHS"
+                    class="w-24 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  <button type="button" onclick="this.closest('.con-row').remove()" class="text-[#64748B] hover:text-[#DC2626] text-lg font-bold px-1 transition duration-150">×</button>
+                </div>
+                <div class="flex gap-2 flex-wrap" data-coeffs>
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span class="text-xs text-[#64748B]">X1</span>
+                    <input type="number" name="con_1_x1" step="any" value="3"
+                      class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  </div>
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span class="text-xs text-[#64748B]">X2</span>
+                    <input type="number" name="con_1_x2" step="any" value="2"
+                      class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="w-full h-[44px] bg-[#1E40AF] hover:bg-[#1D4ED8] text-white font-medium rounded-[8px] transition duration-150 flex items-center justify-center gap-2">
+          <span>Hitung Solusi</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="lg:col-span-6 space-y-6">
+
+    {% if error %}
+    <div class="bg-[#F8FAFC] border-l-4 border-[#DC2626] border rounded-r-[12px] p-4 text-[#DC2626]">
+      <div class="font-semibold text-base mb-1">Gagal Memproses Data</div>
+      <p class="text-sm text-[#475569]">{{ error }}</p>
+    </div>
+    {% endif %}
+
+    {% if result %}
+    <div class="bg-[#FFFFFF] border-2 border-[#16A34A] rounded-[12px] p-6 shadow-sm">
+      <div class="text-sm font-semibold text-[#16A34A] uppercase tracking-wider mb-4 flex items-center gap-1.5">
+        <span>✓ Solusi Optimal Berhasil Ditemukan</span>
+      </div>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        {% for k, v in result.solution.items %}
+        <div class="text-center bg-[#F8FAFC] p-3 rounded-[8px] border border-[#CBD5E1]">
+          <div class="text-xs font-medium text-[#64748B] mb-1 font-mono">
+            {% if k == 'Z' %}Nilai Optimal (Z){% else %}Variabel Keputusan {{ k }}{% endif %}
+          </div>
+          <div class="text-2xl font-bold {% if k == 'Z' %}text-[#16A34A]{% else %}text-[#0F172A]{% endif %}">
+            {{ v }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="border-t border-[#CBD5E1] pt-4">
+        <h4 class="text-sm font-semibold text-[#0F172A] mb-2">Interpretasi Hasil Analisis:</h4>
+        <div class="bg-[#F8FAFC] p-3 rounded-[8px] border border-[#CBD5E1] text-sm text-[#475569] leading-relaxed">
+          Untuk memperoleh hasil optimasi maksimal/minimal pada fungsi sasaran sebesar <strong class="text-[#0F172A]">Z = {{ result.solution.Z }}</strong>, konfigurasi alokasi pada masing-masing variabel keputusan ditetapkan sebagai berikut:
+          <ul class="list-disc pl-5 mt-2 space-y-1">
+            {% for k, v in result.solution.items %}
+              {% if k != 'Z' %}
+                <li>Variabel keputusan <span class="font-mono font-semibold">{{ k }}</span> bernilai sebesar <strong>{{ v }}</strong></li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[12px] p-6 shadow-sm">
+      <h3 class="text-20px font-semibold text-[#0F172A] mb-4">Detail Perhitungan Langkah demi Langkah</h3>
+      <div class="space-y-6">
+        {% for iter in result.iterations %}
+        <div class="border border-[#CBD5E1] rounded-[8px] overflow-hidden bg-[#FFFFFF]">
+
+          <div class="bg-[#F8FAFC] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#CBD5E1]">
+            <span class="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
+              <span class="{% if iter.is_optimal %}text-[#16A34A]{% else %}text-[#1E40AF]{% endif %}">●</span>
+              {{ iter.label }}
+            </span>
+            {% if iter.angka_kunci %}
+            <span class="text-xs text-[#D97706] font-mono bg-[#D97706]/10 border border-[#D97706]/20 px-2 py-1 rounded">
+              Pivot Element: <strong>{{ iter.angka_kunci }}</strong> (Baris: {{ iter.baris_kunci_name }} · Kolom: {{ iter.col_kunci_name }})
+            </span>
+            {% endif %}
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm font-mono whitespace-nowrap min-w-max">
+              <thead>
+                <tr class="border-b border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]">
+                  <th class="px-4 py-3 text-center font-semibold border-r border-[#CBD5E1] w-20">Basis</th>
+                  {% for col in iter.col_names %}
+                  <th class="px-4 py-3 text-center font-semibold {% if iter.col_kunci == forloop.counter0 %}bg-[#D97706]/5 text-[#D97706]{% endif %}">
+                    {{ col }}
+                  </th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#CBD5E1]">
+                {% for row_data in iter.rows %}
+                <tr class="hover:bg-[#F8FAFC] transition-colors duration-150
+                  {% if row_data.is_z %}bg-[#1E40AF]/5
+                  {% elif iter.baris_kunci == forloop.counter0 %}bg-[#D97706]/10{% endif %}">
+                  
+                  <td class="px-4 py-2.5 text-center font-semibold border-r border-[#CBD5E1]
+                    {% if iter.baris_kunci == forloop.counter0 %}text-[#D97706]
+                    {% elif row_data.is_z %}text-[#1E40AF]
+                    {% else %}text-[#475569]{% endif %}">
+                    {{ row_data.basis_name }}
+                  </td>
+
+                  {% for val in row_data.values %}
+                  <td class="px-4 py-2.5 text-center border-r border-[#CBD5E1]/40 last:border-r-0
+                    {% if forloop.last %}text-[#0F172A] font-bold{% else %}text-[#475569]{% endif %}
+                    {% if iter.col_kunci == forloop.counter0 %}bg-[#D97706]/5 font-semibold text-[#D97706]{% endif %}">
+                    {{ val }}
+                  </td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% else %}
+    <div class="bg-[#FFFFFF] border border-[#CBD5E1] border-dashed rounded-[12px] p-12 text-center">
+      <div class="text-center mb-4 flex justify-center">
+        <svg class="w-12 h-12 text-[#64748B]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+      </div>
+      <p class="text-lg font-semibold text-[#0F172A]">Belum Ada Hasil Perhitungan</p>
+      <p class="text-sm text-[#64748B] mt-2 max-w-md mx-auto">Silakan lengkapi parameter linear programming pada formulir di sebelah kiri, kemudian tekan tombol <strong class="text-[#1E40AF]">"Hitung Solusi"</strong>.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let conCount = {{ constraints|length|default:2 }};
+
+document.addEventListener("DOMContentLoaded", function () {
+  // --- MANAGEMENT CUSTOM DROPDOWN TIPE OPTIMASI ---
+  const optTypeBtn = document.getElementById('optTypeBtn');
+  const optTypeDropdown = document.getElementById('optTypeDropdown');
+  const optTypeArrow = document.getElementById('optTypeArrow');
+  const optTypeInput = document.getElementById('optTypeInput');
+  const optTypeLabel = document.getElementById('optTypeLabel');
+
+  optTypeBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    // Tutup dropdown variabel jika sedang terbuka
+    nVarsDropdown.classList.add('hidden');
+    nVarsArrow.classList.remove('rotate-180');
+    
+    // Toggle dropdown tipe optimasi
+    optTypeDropdown.classList.toggle('hidden');
+    optTypeArrow.classList.toggle('rotate-180');
+  });
+
+  document.querySelectorAll('.opt-item').forEach(item => {
+    item.addEventListener('click', function () {
+      const val = this.getAttribute('data-val');
+      optTypeInput.value = val;
+      optTypeLabel.innerText = this.innerText;
+      optTypeDropdown.classList.add('hidden');
+      optTypeArrow.classList.remove('rotate-180');
+    });
+  });
+
+  // --- MANAGEMENT CUSTOM DROPDOWN JUMLAH VARIABEL ---
+  const nVarsBtn = document.getElementById('nVarsBtn');
+  const nVarsDropdown = document.getElementById('nVarsDropdown');
+  const nVarsArrow = document.getElementById('nVarsArrow');
+  const nVarsInput = document.getElementById('nVarsInput');
+  const nVarsLabel = document.getElementById('nVarsLabel');
+
+  nVarsBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    // Tutup dropdown optimasi jika sedang terbuka
+    optTypeDropdown.classList.add('hidden');
+    optTypeArrow.classList.remove('rotate-180');
+    
+    // Toggle dropdown variabel
+    nVarsDropdown.classList.toggle('hidden');
+    nVarsArrow.classList.toggle('rotate-180');
+  });
+
+  document.querySelectorAll('.vars-item').forEach(item => {
+    item.addEventListener('click', function () {
+      const val = this.getAttribute('data-val');
+      nVarsInput.value = val;
+      nVarsLabel.innerText = this.innerText;
+      nVarsDropdown.classList.add('hidden');
+      nVarsArrow.classList.remove('rotate-180');
+      
+      // Jalankan fungsi sinkronisasi input
+      updateVars();
+    });
+  });
+
+  // Tracker klik global untuk menutup seluruh dropdown otomatis jika user mengklik di luar area
+  window.addEventListener('click', function () {
+    optTypeDropdown.classList.add('hidden');
+    optTypeArrow.classList.remove('rotate-180');
+    nVarsDropdown.classList.add('hidden');
+    nVarsArrow.classList.remove('rotate-180');
+  });
+});
+
+// --- MANIPULASI INPUT VARIABEL KEPUTUSAN & BARIS BATASAN ---
+function updateVars() {
+  const n = parseInt(document.getElementById('nVarsInput').value) || 2;
+  const objDiv = document.getElementById('objCoeffs');
+  objDiv.innerHTML = '';
+  
+  // Render ulang Koefisien Fungsi Tujuan
+  for (let i = 1; i <= n; i++) {
+    objDiv.innerHTML += `
+      <div class="flex flex-col items-center gap-1">
+        <span class="text-xs text-[#64748B] font-mono">X${i}</span>
+        <input type="number" name="c${i}" step="any" value="0"
+          class="w-20 h-[44px] bg-[#FFFFFF] border border-[#CBD5E1] rounded-[8px] px-2 text-base text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] transition duration-150">
+      </div>`;
+  }
+  
+  // Sinkronisasikan kolom matriks batasan di setiap baris yang eksis
+  document.querySelectorAll('.con-row').forEach((row, idx) => {
+    const coeffDiv = row.querySelector('[data-coeffs]');
+    if (coeffDiv) {
+      coeffDiv.innerHTML = '';
+      for (let i = 1; i <= n; i++) {
+        coeffDiv.innerHTML += `
+          <div class="flex flex-col items-center gap-0.5">
+            <span class="text-xs text-[#64748B] font-mono">X${i}</span>
+            <input type="number" name="con_${idx}_x${i}" step="any" placeholder="a${i}"
+              class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+          </div>`;
+      }
+    }
+  });
+}
+
+function addConstraint() {
+  const n = parseInt(document.getElementById('nVarsInput').value) || 2;
+  const idx = conCount++;
+  let coeffInputs = '';
+  
+  for (let i = 1; i <= n; i++) {
+    coeffInputs += `
+      <div class="flex flex-col items-center gap-0.5">
+        <span class="text-xs text-[#64748B] font-mono">X${i}</span>
+        <input type="number" name="con_${idx}_x${i}" step="any" placeholder="a${i}"
+          class="w-16 h-[32px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-xs text-center text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+      </div>`;
+  }
+  
+  const row = document.createElement('div');
+  row.className = 'con-row bg-[#F8FAFC] rounded-[8px] p-3 space-y-2 border border-[#CBD5E1]';
+  row.innerHTML = `
+    <div class="flex gap-2 items-center">
+      <input type="text" name="con_name" placeholder="Nama batasan"
+        class="flex-1 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+      <span class="text-[#475569] text-xs font-bold">≤</span>
+      <input type="number" name="con_rhs" step="any" placeholder="RHS"
+        class="w-24 h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] rounded px-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#1E40AF]">
+      <button type="button" onclick="this.closest('.con-row').remove()"
+        class="text-[#64748B] hover:text-[#DC2626] text-lg font-bold px-1 transition duration-150">×</button>
+    </div>
+    <div class="flex gap-2 flex-wrap" data-coeffs>${coeffInputs}</div>
+  `;
+  document.getElementById('constraints').appendChild(row);
+}
+</script>
+{% endblock %}
